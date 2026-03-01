@@ -108,14 +108,16 @@ impl GameState {
         id
     }
 
-    /// Get a card instance by id.
+    /// Get a card instance by id. O(1) -- IDs are sequential indices.
+    #[inline(always)]
     pub fn get_card(&self, id: CardId) -> Option<&CardInstance> {
-        self.cards.iter().find(|c| c.id == id)
+        self.cards.get(id as usize)
     }
 
-    /// Get a mutable card instance by id.
+    /// Get a mutable card instance by id. O(1).
+    #[inline(always)]
     pub fn get_card_mut(&mut self, id: CardId) -> Option<&mut CardInstance> {
-        self.cards.iter_mut().find(|c| c.id == id)
+        self.cards.get_mut(id as usize)
     }
 
     /// Get the card definition for a card instance.
@@ -238,7 +240,14 @@ impl GameState {
                             CardType::Instant => {
                                 // Instants can be cast any time you have priority
                                 if player.mana_pool.can_pay(&def.cost) {
-                                    actions.push(Action::CastSpell(card_id));
+                                    // Counterspell requires something on the stack to target
+                                    if def.effect == Some(cards::EFFECT_CANCEL) {
+                                        if !self.stack.is_empty() {
+                                            actions.push(Action::CastSpell(card_id));
+                                        }
+                                    } else {
+                                        actions.push(Action::CastSpell(card_id));
+                                    }
                                 }
                             }
                             CardType::Creature | CardType::Sorcery | CardType::Enchantment | CardType::Artifact => {
@@ -349,16 +358,16 @@ impl GameState {
 
                 match card_type {
                     CardType::Creature | CardType::Enchantment | CardType::Artifact => {
-                        // Permanents go to stack, then resolve to battlefield
-                        if let Some(effect_id) = effect {
-                            self.stack.push(StackItem {
-                                source: card_id,
-                                controller: self.priority_player,
-                                effect: effect_id,
-                                targets: Vec::new(),
-                            });
-                        }
-                        // Move to stack zone temporarily
+                        // Permanents always go on the stack, then resolve to battlefield.
+                        // Previously only pushed a StackItem when effect.is_some(),
+                        // which meant vanilla creatures were stranded in Zone::Stack
+                        // and never resolved to the battlefield.
+                        self.stack.push(StackItem {
+                            source: card_id,
+                            controller: self.priority_player,
+                            effect: effect.unwrap_or(cards::EFFECT_NONE),
+                            targets: Vec::new(),
+                        });
                         self.move_card(card_id, Zone::Stack);
                     }
                     CardType::Instant | CardType::Sorcery => {
@@ -603,22 +612,28 @@ impl GameState {
                     }
                 }
             }
+            cards::EFFECT_CANCEL => {
+                // Counter target spell -- pop the next item off the stack and graveyard it
+                if let Some(countered) = self.stack.pop() {
+                    self.move_card(countered.source, Zone::Graveyard);
+                }
+            }
             _ => {} // Unknown effect
         }
     }
 
     /// Move a card to a new zone, updating all bookkeeping.
     pub fn move_card(&mut self, card_id: CardId, to: Zone) {
-        // Get owner/controller before mutating
-        let (owner, controller) = match self.get_card(card_id) {
-            Some(card) => (card.owner as usize, card.controller as usize),
+        // Get owner/controller/current zone before mutating
+        let (owner, controller, from) = match self.get_card(card_id) {
+            Some(card) => (card.owner as usize, card.controller as usize, card.zone),
             None => return,
         };
 
-        // Remove from current zone
-        self.players[owner].zones.remove(card_id);
+        // Remove from current zone (targeted, not blind search)
+        self.players[owner].zones.remove_from(from, card_id);
         if controller != owner {
-            self.players[controller].zones.remove(card_id);
+            self.players[controller].zones.remove_from(from, card_id);
         }
 
         // Add to new zone
@@ -686,6 +701,121 @@ impl GameState {
             } else {
                 // Stack empty, both passed: advance phase
                 self.advance_phase();
+            }
+        }
+    }
+
+    /// Check if the current priority player has no real choice and must take a
+    /// forced action (PassPriority / ConfirmAttackers / ConfirmBlockers).
+    /// Returns None when the agent has a meaningful decision to make.
+    pub fn get_forced_action(&self) -> Option<Action> {
+        if self.game_over {
+            return None;
+        }
+
+        match self.phase {
+            Phase::DeclareAttackers if self.priority_player == self.active_player => {
+                // Check if any creature can still be declared as attacker
+                let pid = self.priority_player as usize;
+                for &cid in &self.players[pid].zones.battlefield {
+                    let card = &self.cards[cid as usize];
+                    let def = &self.card_defs[card.def_idx];
+                    if def.card_type == CardType::Creature
+                        && !card.tapped
+                        && (!card.summoning_sick || def.keywords.contains(&Keyword::Haste))
+                        && !self.declared_attackers.contains(&cid)
+                        && !def.keywords.contains(&Keyword::Defender)
+                    {
+                        return None; // real attacker choice exists
+                    }
+                }
+                // No more creatures to add -- auto-confirm
+                Some(Action::ConfirmAttackers)
+            }
+            Phase::DeclareBlockers if self.priority_player != self.active_player => {
+                let pid = self.priority_player as usize;
+                for &cid in &self.players[pid].zones.battlefield {
+                    let card = &self.cards[cid as usize];
+                    let def = &self.card_defs[card.def_idx];
+                    if def.card_type == CardType::Creature
+                        && !card.tapped
+                        && card.blocking.is_none()
+                    {
+                        for &atk_id in &self.declared_attackers {
+                            if self.can_block(cid, atk_id) {
+                                return None; // real blocker choice exists
+                            }
+                        }
+                    }
+                }
+                Some(Action::ConfirmBlockers)
+            }
+            _ => {
+                // Normal priority: check if any land/spell/ability is available
+                let pid = self.priority_player as usize;
+                let player = &self.players[pid];
+
+                // Lands
+                if self.phase.is_main()
+                    && self.priority_player == self.active_player
+                    && self.stack.is_empty()
+                    && player.lands_played_this_turn < player.max_lands_per_turn
+                {
+                    for &cid in &player.zones.hand {
+                        if self.card_defs[self.cards[cid as usize].def_idx].card_type
+                            == CardType::Land
+                        {
+                            return None;
+                        }
+                    }
+                }
+
+                // Spells
+                for &cid in &player.zones.hand {
+                    let card = &self.cards[cid as usize];
+                    let def = &self.card_defs[card.def_idx];
+                    match def.card_type {
+                        CardType::Land => {}
+                        CardType::Instant => {
+                            if player.mana_pool.can_pay(&def.cost) {
+                                if def.effect == Some(cards::EFFECT_CANCEL) {
+                                    if !self.stack.is_empty() {
+                                        return None;
+                                    }
+                                } else {
+                                    return None;
+                                }
+                            }
+                        }
+                        _ => {
+                            if self.phase.is_main()
+                                && self.priority_player == self.active_player
+                                && self.stack.is_empty()
+                                && player.mana_pool.can_pay(&def.cost)
+                            {
+                                return None;
+                            }
+                        }
+                    }
+                }
+
+                // Abilities (tap lands/dorks)
+                for &cid in &player.zones.battlefield {
+                    let card = &self.cards[cid as usize];
+                    let def = &self.card_defs[card.def_idx];
+                    if def.card_type == CardType::Land && !card.tapped {
+                        return None;
+                    }
+                    if def.card_type == CardType::Creature
+                        && def.produces.is_some()
+                        && !card.tapped
+                        && !card.summoning_sick
+                    {
+                        return None;
+                    }
+                }
+
+                Some(Action::PassPriority)
             }
         }
     }

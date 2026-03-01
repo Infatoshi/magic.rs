@@ -1,14 +1,16 @@
+use serde::{Deserialize, Serialize};
+
 use crate::types::*;
 
-/// Static card definition -- the template for a card.
+/// Card definition -- the template for a card.
 /// This is the "blueprint" shared by all copies of a card.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CardDef {
-    pub name: &'static str,
+    pub name: String,
     pub card_type: CardType,
     pub cost: ManaCost,
-    pub colors: &'static [Color],
-    pub keywords: &'static [Keyword],
+    pub colors: Vec<Color>,
+    pub keywords: Vec<Keyword>,
     /// Base power (creatures only)
     pub power: Option<i16>,
     /// Base toughness (creatures only)

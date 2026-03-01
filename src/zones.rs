@@ -1,4 +1,4 @@
-use crate::types::CardId;
+use crate::types::{CardId, Zone};
 
 /// Per-player zone storage. Cards are tracked by CardId;
 /// the actual CardInstance data lives in the game's card pool.
@@ -25,6 +25,24 @@ impl PlayerZones {
                 zone.swap_remove(pos);
                 return true;
             }
+        }
+        false
+    }
+
+    /// Remove a card from a specific zone. Much faster than blind search.
+    #[inline]
+    pub fn remove_from(&mut self, zone: Zone, card_id: CardId) -> bool {
+        let vec = match zone {
+            Zone::Library => &mut self.library,
+            Zone::Hand => &mut self.hand,
+            Zone::Battlefield => &mut self.battlefield,
+            Zone::Graveyard => &mut self.graveyard,
+            Zone::Exile => &mut self.exile,
+            Zone::Stack => return false, // stack tracked separately
+        };
+        if let Some(pos) = vec.iter().position(|&id| id == card_id) {
+            vec.swap_remove(pos);
+            return true;
         }
         false
     }

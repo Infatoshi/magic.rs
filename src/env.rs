@@ -122,6 +122,47 @@ impl MtgEnv {
         self.reset()
     }
 
+    /// Minimal step: apply action, advance, auto-pass forced actions.
+    /// No Observation or legal_actions built -- use for the hot path.
+    pub fn step_raw(&mut self, action: Action) -> (bool, Option<GameResult>) {
+        self.game.apply_action(&action);
+        self.game.advance();
+        self.game.check_state_based_actions();
+
+        // Auto-skip forced actions (PassPriority, ConfirmAttackers/Blockers)
+        let mut safety = 0u32;
+        while !self.game.game_over && safety < 200 {
+            match self.game.get_forced_action() {
+                Some(forced) => {
+                    self.game.apply_action(&forced);
+                    self.game.advance();
+                    self.game.check_state_based_actions();
+                    safety += 1;
+                }
+                None => break,
+            }
+        }
+
+        (self.game.game_over, self.game.result)
+    }
+
+    /// Reset without building an Observation.
+    pub fn reset_raw(&mut self) {
+        self.rng = StdRng::seed_from_u64(self.seed);
+        let defs = self.game.card_defs.clone();
+        self.game = GameState::new(defs);
+
+        let da = self.deck_a.clone();
+        let db = self.deck_b.clone();
+        self.game.setup([&da, &db], &mut self.rng);
+    }
+
+    /// Reset with a new seed, no Observation.
+    pub fn reset_with_seed_raw(&mut self, seed: u64) {
+        self.seed = seed;
+        self.reset_raw();
+    }
+
     /// Take an action. Returns the step result.
     pub fn step(&mut self, action: Action) -> StepResult {
         self.game.apply_action(&action);
@@ -173,7 +214,7 @@ impl MtgEnv {
     }
 
     /// Build an observation from the current game state.
-    fn observe(&self) -> Observation {
+    pub fn observe(&self) -> Observation {
         let g = &self.game;
         let pid = g.priority_player as usize;
 

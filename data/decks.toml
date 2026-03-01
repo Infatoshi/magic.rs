@@ -1,0 +1,36 @@
+# Deck definitions for magic.rs
+# Each deck must have exactly 60 cards.
+# Format: "N CardName" where N is the count.
+# See CONTRIBUTING.md for details.
+
+[[deck]]
+name = "Izzet Aggro"
+cards = [
+    "12 Mountain",
+    "10 Island",
+    "4 Goblin Guide",
+    "4 Monastery Swiftspear",
+    "4 Raging Goblin",
+    "4 Wind Drake",
+    "4 Spiketail Hatchling",
+    "4 Lightning Bolt",
+    "4 Shock",
+    "4 Counterspell",
+    "3 Goblin Piker",
+    "3 Ember Hauler",
+]
+
+[[deck]]
+name = "Mono-Red Aggro"
+cards = [
+    "24 Mountain",
+    "4 Goblin Guide",
+    "4 Monastery Swiftspear",
+    "4 Raging Goblin",
+    "4 Goblin Piker",
+    "4 Ember Hauler",
+    "4 Canyon Wildcat",
+    "4 Lightning Bolt",
+    "4 Shock",
+    "4 Furnace Whelp",
+]

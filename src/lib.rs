@@ -8,3 +8,5 @@ pub mod stack;
 pub mod mana;
 pub mod env;
 pub mod cards;
+pub mod dsl;
+pub mod pybridge;

@@ -1,0 +1,223 @@
+# Card definitions for magic.rs
+# See CONTRIBUTING.md for the schema and how to add new cards.
+
+# === LANDS ===
+
+[[card]]
+name = "Mountain"
+type = "Land"
+colors = ["Red"]
+produces = "Red"
+
+[[card]]
+name = "Forest"
+type = "Land"
+colors = ["Green"]
+produces = "Green"
+
+[[card]]
+name = "Plains"
+type = "Land"
+colors = ["White"]
+produces = "White"
+
+[[card]]
+name = "Island"
+type = "Land"
+colors = ["Blue"]
+produces = "Blue"
+
+[[card]]
+name = "Swamp"
+type = "Land"
+colors = ["Black"]
+produces = "Black"
+
+# === RED CREATURES ===
+
+[[card]]
+name = "Goblin Guide"
+type = "Creature"
+cost = "R"
+colors = ["Red"]
+keywords = ["Haste"]
+power = 2
+toughness = 2
+
+[[card]]
+name = "Monastery Swiftspear"
+type = "Creature"
+cost = "R"
+colors = ["Red"]
+keywords = ["Haste"]
+power = 1
+toughness = 2
+
+[[card]]
+name = "Goblin Piker"
+type = "Creature"
+cost = "1R"
+colors = ["Red"]
+power = 2
+toughness = 1
+
+[[card]]
+name = "Ember Hauler"
+type = "Creature"
+cost = "RR"
+colors = ["Red"]
+power = 2
+toughness = 2
+
+[[card]]
+name = "Canyon Wildcat"
+type = "Creature"
+cost = "1R"
+colors = ["Red"]
+power = 2
+toughness = 2
+
+[[card]]
+name = "Raging Goblin"
+type = "Creature"
+cost = "R"
+colors = ["Red"]
+keywords = ["Haste"]
+power = 1
+toughness = 1
+
+[[card]]
+name = "Furnace Whelp"
+type = "Creature"
+cost = "2RR"
+colors = ["Red"]
+keywords = ["Flying"]
+power = 2
+toughness = 2
+
+# === GREEN CREATURES ===
+
+[[card]]
+name = "Llanowar Elves"
+type = "Creature"
+cost = "G"
+colors = ["Green"]
+power = 1
+toughness = 1
+produces = "Green"
+
+[[card]]
+name = "Grizzly Bears"
+type = "Creature"
+cost = "1G"
+colors = ["Green"]
+power = 2
+toughness = 2
+
+[[card]]
+name = "Leatherback Baloth"
+type = "Creature"
+cost = "GGG"
+colors = ["Green"]
+power = 4
+toughness = 5
+
+[[card]]
+name = "Garruk's Companion"
+type = "Creature"
+cost = "GG"
+colors = ["Green"]
+keywords = ["Trample"]
+power = 3
+toughness = 2
+
+[[card]]
+name = "Giant Spider"
+type = "Creature"
+cost = "3G"
+colors = ["Green"]
+keywords = ["Reach"]
+power = 2
+toughness = 4
+
+# === WHITE CREATURES ===
+
+[[card]]
+name = "Savannah Lions"
+type = "Creature"
+cost = "W"
+colors = ["White"]
+power = 2
+toughness = 1
+
+[[card]]
+name = "Serra Angel"
+type = "Creature"
+cost = "3WW"
+colors = ["White"]
+keywords = ["Flying", "Vigilance"]
+power = 4
+toughness = 4
+
+[[card]]
+name = "White Knight"
+type = "Creature"
+cost = "WW"
+colors = ["White"]
+keywords = ["FirstStrike"]
+power = 2
+toughness = 2
+
+# === RED SPELLS ===
+
+[[card]]
+name = "Lightning Bolt"
+type = "Instant"
+cost = "R"
+colors = ["Red"]
+effect = "damage_opponent(3)"
+
+[[card]]
+name = "Shock"
+type = "Instant"
+cost = "R"
+colors = ["Red"]
+effect = "damage_opponent(2)"
+
+# === GREEN SPELLS ===
+
+[[card]]
+name = "Giant Growth"
+type = "Instant"
+cost = "G"
+colors = ["Green"]
+effect = "pump(3,3)"
+
+# === BLUE CREATURES ===
+
+[[card]]
+name = "Wind Drake"
+type = "Creature"
+cost = "1U"
+colors = ["Blue"]
+keywords = ["Flying"]
+power = 2
+toughness = 2
+
+[[card]]
+name = "Spiketail Hatchling"
+type = "Creature"
+cost = "1U"
+colors = ["Blue"]
+keywords = ["Flying"]
+power = 1
+toughness = 1
+
+# === BLUE SPELLS ===
+
+[[card]]
+name = "Counterspell"
+type = "Instant"
+cost = "UU"
+colors = ["Blue"]
+effect = "counter_spell"

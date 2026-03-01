@@ -13,7 +13,7 @@ pub fn resolve_combat_damage(
     let mut damage_to_player: i16 = 0;
 
     let atk_power = attacker.effective_power(attacker_def);
-    let atk_keywords = attacker_def.keywords;
+    let atk_keywords = &attacker_def.keywords;
 
     let has_trample = atk_keywords.contains(&Keyword::Trample);
     let has_deathtouch = atk_keywords.contains(&Keyword::Deathtouch);
